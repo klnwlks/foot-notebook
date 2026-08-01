@@ -540,6 +540,33 @@ test_section_main(void)
 }
 
 static void
+test_section_notebook(void)
+{
+    struct config conf = {0};
+    struct context ctx = {.conf = &conf, .section = "notebook", .path = "unittest"};
+
+    test_invalid_key(&ctx, &parse_section_notebook, "invalid-key");
+    test_boolean(&ctx, &parse_section_notebook, "enabled", &conf.notebook.enabled);
+    test_color(&ctx, &parse_section_notebook, "color", false, &conf.notebook.color);
+
+    ctx.key = "width";
+    ctx.value = "2";
+    xassert(parse_section_notebook(&ctx));
+    xassert(conf.notebook.width == 2);
+    ctx.value = "0";
+    xassert(!parse_section_notebook(&ctx));
+
+    ctx.key = "spacing";
+    ctx.value = "3";
+    xassert(parse_section_notebook(&ctx));
+    xassert(conf.notebook.spacing == 3);
+    ctx.value = "0";
+    xassert(!parse_section_notebook(&ctx));
+
+    config_free(&conf);
+}
+
+static void
 test_section_security(void)
 {
     struct config conf = {0};
@@ -1531,6 +1558,8 @@ main(int argc, const char *const *argv)
     FcInit();
     log_init(LOG_COLORIZE_AUTO, false, 0, LOG_CLASS_ERROR);
     test_section_main();
+    test_section_notebook();
+
     test_section_security();
     test_section_bell();
     test_section_desktop_notifications();

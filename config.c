@@ -1183,6 +1183,48 @@ parse_section_main(struct context *ctx)
 }
 
 static bool
+parse_section_notebook(struct context *ctx)
+{
+    struct config *conf = ctx->conf;
+    const char *key = ctx->key;
+
+    if (streq(key, "enabled"))
+        return value_to_bool(ctx, &conf->notebook.enabled);
+
+    else if (streq(key, "color"))
+        return value_to_color(ctx, &conf->notebook.color, false);
+
+    else if (streq(key, "width")) {
+        uint16_t width;
+        if (!value_to_uint16(ctx, 10, &width))
+            return false;
+        if (width == 0) {
+            LOG_CONTEXTUAL_ERR("must be greater than zero");
+            return false;
+        }
+        conf->notebook.width = width;
+        return true;
+    }
+
+    else if (streq(key, "spacing")) {
+        uint16_t spacing;
+        if (!value_to_uint16(ctx, 10, &spacing))
+            return false;
+        if (spacing == 0) {
+            LOG_CONTEXTUAL_ERR("must be greater than zero");
+            return false;
+        }
+        conf->notebook.spacing = spacing;
+        return true;
+    }
+
+    else {
+        LOG_CONTEXTUAL_ERR("not a valid option: %s", key);
+        return false;
+    }
+}
+
+static bool
 parse_section_security(struct context *ctx)
 {
     struct config *conf = ctx->conf;
@@ -3043,6 +3085,7 @@ parse_key_value(char *kv, char **section, const char **key, const char **value)
 
 enum section {
     SECTION_MAIN,
+    SECTION_NOTEBOOK,
     SECTION_SECURITY,
     SECTION_BELL,
     SECTION_DESKTOP_NOTIFICATIONS,
@@ -3079,6 +3122,7 @@ static const struct {
     bool allow_colon_suffix;
 } section_info[] = {
     [SECTION_MAIN] =            {&parse_section_main, "main"},
+    [SECTION_NOTEBOOK] =        {&parse_section_notebook, "notebook"},
     [SECTION_SECURITY] =        {&parse_section_security, "security"},
     [SECTION_BELL] =            {&parse_section_bell, "bell"},
     [SECTION_DESKTOP_NOTIFICATIONS] = {&parse_section_desktop_notifications, "desktop-notifications"},
@@ -3491,6 +3535,13 @@ config_load(struct config *conf, const char *conf_path,
         .resize_keep_grid = true,
         .resize_delay_ms = 100,
         .dim = { .amount = 1.5 },
+
+        .notebook = {
+            .enabled = false,
+            .color = 0x5c6370,
+            .width = 1,
+            .spacing = 1,
+        },
         .bold_in_bright = {
             .enabled = false,
             .palette_based = false,

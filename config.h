@@ -261,6 +261,13 @@ struct config {
 
     struct {
         bool enabled;
+        uint32_t color;
+        uint16_t width;
+        uint16_t spacing;
+    } notebook;
+
+    struct {
+        bool enabled;
         bool palette_based;
         float amount;
     } bold_in_bright;

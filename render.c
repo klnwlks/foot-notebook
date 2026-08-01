@@ -691,6 +691,23 @@ draw_cursor(const struct terminal *term, const struct cell *cell,
     }
 }
 
+static void
+draw_notebook_line(const struct terminal *term, pixman_image_t *pix,
+                   const pixman_color_t *color, int x, int y, int cols)
+{
+    const int line_width = min((int)term->conf->notebook.width,
+                               term->cell_height);
+
+    pixman_image_fill_rectangles(
+        PIXMAN_OP_SRC, pix, color, 1,
+        &(pixman_rectangle16_t){
+            x,
+            y + term->cell_height - line_width,
+            cols * term->cell_width,
+            line_width,
+        });
+}
+
 static int
 render_cell(struct terminal *term, pixman_image_t *pix,
             pixman_region32_t *damage, struct row *row, int row_no, int col,
@@ -1031,6 +1048,16 @@ render_cell(struct terminal *term, pixman_image_t *pix,
     pixman_image_fill_rectangles(
         PIXMAN_OP_SRC, pix, &bg, 1,
         &(pixman_rectangle16_t){x, y, cell_cols * width, height});
+
+    if (term->conf->notebook.enabled &&
+        term->conf->notebook.spacing > 0 &&
+        (row_no + 1) % term->conf->notebook.spacing == 0)
+    {
+        const pixman_color_t notebook_color =
+            color_hex_to_pixman(term->conf->notebook.color, gamma_correct);
+        draw_notebook_line(
+            term, pix, &notebook_color, x, y, cell_cols);
+    }
 
     if (cell->attrs.blink && term->blink.fd < 0) {
         /* TODO: use a custom lock for this? */
@@ -3403,6 +3430,11 @@ grid_render(struct terminal *term)
     buf->age = 0;
 
 
+    const bool notebook_repaint_after_scroll =
+        term->conf->notebook.enabled &&
+        term->conf->notebook.spacing > 1 &&
+        tll_length(term->grid->scroll_damage) > 0;
+
     tll_foreach(term->grid->scroll_damage, it) {
         switch (it->item.type) {
         case DAMAGE_SCROLL:
@@ -3426,6 +3458,8 @@ grid_render(struct terminal *term)
 
         tll_remove(term->grid->scroll_damage, it);
     }
+    if (notebook_repaint_after_scroll)
+        term_damage_view(term);
 
     /*
      * Ensure selected cells have their 'selected' bit set. This is

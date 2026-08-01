@@ -495,6 +495,26 @@ empty string to be set, but it must be quoted: *KEY=""*
 	
 	Set to *none* to disable utmp records. Default: _@utmp_helper_path@_.
 
+# SECTION: notebook
+
+This section controls horizontal notebook lines drawn across the terminal
+grid. The lines are disabled by default.
+
+*enabled*
+	Boolean. If enabled, draw a horizontal line at the bottom of every
+	*spacing*th terminal row. Default: _no_.
+
+*color*
+	Line color in *RRGGBB* format. Default: _5c6370_.
+
+*width*
+	Line width in pixels. Values greater than the terminal cell height are
+	clamped to the cell height. Default: _1_.
+
+*spacing*
+	Number of terminal rows between lines. Must be greater than zero.
+	Default: _1_.
+
 # SECTION: environment
 
 This section is used to define environment variables that will be set
